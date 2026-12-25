@@ -37,13 +37,14 @@ const handleExport = async () => {
   importFailed.value = false
   try {
     // 分页拉全量：pageSize=10000 会被 validation.ts 的 max(100) 拒绝（400），
-    // 旧代码不检查 res.ok，最终导出内容就是字符串 "undefined"
+    // 旧代码不检查 res.ok，最终导出内容就是字符串 "undefined"。
+    // includeDeleted=true：备份必须包含软删除的评论，否则导入恢复时这部分数据就丢了
     const all: unknown[] = []
     let page = 1
     let totalPages = 1
     do {
       const res = await fetch(
-        `${props.apiUrl}/api/admin/comments/all?page=${page}&pageSize=${EXPORT_PAGE_SIZE}&includeSpam=true`,
+        `${props.apiUrl}/api/admin/comments/all?page=${page}&pageSize=${EXPORT_PAGE_SIZE}&includeSpam=true&includeDeleted=true`,
         { headers: { Authorization: `Bearer ${props.token}` } },
       )
       if (!checkAuth(res)) return

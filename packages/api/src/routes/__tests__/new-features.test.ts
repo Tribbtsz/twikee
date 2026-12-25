@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { createCommentRoutes } from '../comment'
 import { createAdminRoutes } from '../admin'
 import { resetRateLimits } from '../../lib/rate-limit'
-import { invalidateNotifications } from '../../lib/notification'
+import { invalidateNotifications, getNotificationService } from '../../lib/notification'
 import { signEditToken } from '@twikee/core'
 
 const FRESH_COMMENT = {
@@ -52,7 +52,12 @@ function makeCommentApp(overrides: { comment?: any; notificationService?: any } 
   app.use('*', async (c, next) => {
     c.set('db', db)
     c.set('commentService', commentService)
-    c.set('notificationService', overrides.notificationService ?? null)
+    // 与 index.ts 的 /api/comment 中间件一致：POST 请求按需构建通知服务，
+    // 端点直接消费注入的实例（不再各自调 getNotificationService）
+    c.set(
+      'notificationService',
+      c.req.method === 'POST' ? await getNotificationService(db) : (overrides.notificationService ?? null),
+    )
     await next()
   })
   app.route('/', createCommentRoutes())

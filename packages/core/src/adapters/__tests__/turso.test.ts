@@ -64,6 +64,16 @@ describe('TursoAdapter comments.getList status filter', () => {
     const all = await adapter.comments.getList({ url: '/p', includeSpam: true, status: 'all' })
     expect(all.total).toBe(2)
   })
+
+  it('includeDeleted=true returns soft-deleted comments alongside the rest (export/backup path)', async () => {
+    const created = await adapter.comments.create({ url: '/p', nick: 'C', content: 'to-delete' })
+    await adapter.comments.softDelete(created.id)
+    const visible = await adapter.comments.getList({ url: '/p', includeSpam: true, status: 'all' })
+    expect(visible.total).toBe(2)
+    const withDeleted = await adapter.comments.getList({ url: '/p', includeSpam: true, includeDeleted: true })
+    expect(withDeleted.total).toBe(3)
+    expect(withDeleted.data.some((c) => c.id === created.id)).toBe(true)
+  })
 })
 
 describe('TursoAdapter comments.getList keyword search', () => {

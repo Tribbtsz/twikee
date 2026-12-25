@@ -36,8 +36,16 @@ export function createAdminRoutes() {
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten().fieldErrors }, 400)
     }
-    const { url, page, pageSize, includeSpam, status, keyword } = parsed.data
-    const result = await c.var.commentService.getList({ url: url || '', page, pageSize, includeSpam, status, keyword })
+    const { url, page, pageSize, includeSpam, includeDeleted, status, keyword } = parsed.data
+    const result = await c.var.commentService.getList({
+      url: url || '',
+      page,
+      pageSize,
+      includeSpam,
+      includeDeleted,
+      status,
+      keyword,
+    })
     return c.json(result)
   })
 
@@ -46,12 +54,28 @@ export function createAdminRoutes() {
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten().fieldErrors }, 400)
     }
-    const { url, page, pageSize, includeSpam, status, keyword } = parsed.data
+    const { url, page, pageSize, includeSpam, includeDeleted, status, keyword } = parsed.data
     if (url) {
-      const result = await c.var.commentService.getList({ url, page, pageSize, includeSpam, status, keyword })
+      const result = await c.var.commentService.getList({
+        url,
+        page,
+        pageSize,
+        includeSpam,
+        includeDeleted,
+        status,
+        keyword,
+      })
       return c.json(result)
     }
-    const result = await c.var.db.comments.getList({ url: '', page, pageSize, includeSpam, status, keyword })
+    const result = await c.var.db.comments.getList({
+      url: '',
+      page,
+      pageSize,
+      includeSpam,
+      includeDeleted,
+      status,
+      keyword,
+    })
     return c.json(result)
   })
 

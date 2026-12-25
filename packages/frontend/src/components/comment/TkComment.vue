@@ -53,8 +53,27 @@ const editContent = ref('')
 const editSaving = ref(false)
 const editError = ref<string | null>(null)
 
-/** 是否显示"编辑"按钮：本地有未过期的 editToken 即为本人 */
-const canEdit = (id: string): boolean => getEditToken(id) !== null
+/**
+ * 本组件内可编辑的评论 id 集合：本地有未过期的 editToken 即为本人。
+ * 原实现是模板里直接调 getEditToken —— 每次渲染都同步读 localStorage
+ * 并 JSON.parse，子评论多的评论区一次重渲染就是几十次存储 IO。
+ * 这里随列表数据刷新一次算好，模板只查 Set。saveEditToken / clearEditToken
+ * 之后都会 emit('load') 触发父级重新拉列表，buildCommentTree 每次新建节点，
+ * props.comment 引用必变，缓存随之重算。
+ */
+const editableIds = ref<ReadonlySet<string>>(new Set())
+watch(
+  () => props.comment,
+  (comment) => {
+    const ids = new Set<string>()
+    if (getEditToken(comment.id)) ids.add(comment.id)
+    for (const child of comment.children ?? []) {
+      if (getEditToken(child.id)) ids.add(child.id)
+    }
+    editableIds.value = ids
+  },
+  { immediate: true },
+)
 
 const likeStorageKey = computed(() => `twikee_liked_${props.comment.id}`)
 
@@ -489,7 +508,7 @@ const deleteOwn = async (id: string) => {
           <TkAction :liked="liked" :like-count="likeCount" @like="onLike" @reply="onReply" />
           <div class="tk-comment__more-actions">
             <button
-              v-if="canEdit(comment.id)"
+              v-if="editableIds.has(comment.id)"
               class="tk-action__btn"
               :aria-label="t('editComment')"
               @click="startEdit(comment.id, comment.content)"
@@ -586,7 +605,7 @@ const deleteOwn = async (id: string) => {
               />
               <div class="tk-comment__more-actions">
                 <button
-                  v-if="canEdit(child.id)"
+                  v-if="editableIds.has(child.id)"
                   class="tk-action__btn"
                   :aria-label="t('editComment')"
                   @click="startEdit(child.id, child.content)"

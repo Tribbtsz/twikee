@@ -117,6 +117,7 @@ Keys marked as secret never return their value from `GET /api/admin/config`; ins
 
 - `GET /api/admin/comments` and `/api/admin/comments/all` accept a `keyword` query parameter that matches comment content or nick via a parameterized `LIKE` (wildcards escaped).
 - The `status` parameter additionally accepts `deleted`: shows only soft-deleted comments (the admin "Deleted" tab), handy for recovering accidental deletions.
+- Both endpoints also accept `includeDeleted=true`: the result includes soft-deleted comments (unlike `status=deleted`, which shows only those). The admin export uses it so backups stay complete — soft-deleted comments make it into the JSON and survive an import/restore.
 - It composes with the `status` tab and pagination; the admin comment list has a search box (fires 400ms after typing stops).
 
 ### IP blocklist `BLOCKED_IPS`
