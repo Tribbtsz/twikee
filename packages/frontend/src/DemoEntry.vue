@@ -32,7 +32,6 @@ const showToast = (message: string, type: 'success' | 'error' | 'info' | 'warnin
 
 const { loading, error, comments, fetchComments, submitComment } = useTwikee({
   envId: envId.value,
-  el: '#twikee-comment',
 })
 
 const totalPages = computed(() => Math.ceil(total.value / pageSize.value))

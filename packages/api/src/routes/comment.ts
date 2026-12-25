@@ -15,7 +15,6 @@ import { defer } from '../lib/defer'
 import { getOrCreateVisitorId, getClientIp } from '../lib/visitor'
 import { rateLimit } from '../lib/rate-limit'
 import { safeJson } from '../lib/safe-json'
-import { getNotificationService } from '../lib/notification'
 
 /** 提交评论：每 IP 每分钟 10 条 */
 const commentLimiter = rateLimit({ windowMs: 60_000, max: 10, key: 'comment' })
@@ -218,12 +217,15 @@ export function createCommentRoutes() {
       return c.json({ error: parsed.error.flatten().fieldErrors }, 400)
     }
 
-    // 通知走后台发送，不阻塞响应（与创建评论的通知路径一致）
-    const db = c.var.db
-    const ns = await getNotificationService(db)
+    // 通知走后台发送，不阻塞响应（与创建评论的通知路径一致）。
+    // 通知服务复用中间件注入的实例（POST /api/comment/* 已按需构建），
+    // SITE_NAME / SITE_URL 与创建路径一样用一次 getAll 快照取，
+    // 不再各发一次远程查询
+    const ns = c.var.notificationService
     if (ns && ns.channelCount > 0) {
-      const siteName = await db.config.get('SITE_NAME')
-      const siteUrl = await db.config.get('SITE_URL')
+      const cfg = await c.var.db.config.getAll()
+      const siteName = cfg.SITE_NAME
+      const siteUrl = cfg.SITE_URL
       const pageUrl = siteUrl ? `${siteUrl}${comment.url}` : comment.url
       defer(
         c,

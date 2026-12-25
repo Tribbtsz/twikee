@@ -7,6 +7,7 @@ import { MigrationRunner } from '../../migrations/runner'
 import type { Migration } from '../../migrations/runner'
 import { initial } from '../../migrations/001-initial'
 import { softDeleteTop } from '../../migrations/002-soft-delete-top'
+import { listIndex } from '../../migrations/003-list-index'
 
 /**
  * 用真实 libSQL 驱动（本地文件库）验证迁移执行器，而不是 mock。
@@ -43,8 +44,8 @@ describe('MigrationRunner on a real libsql client', () => {
   })
 
   it('applies all real migrations and records versions', async () => {
-    await runner.run([initial, softDeleteTop])
-    expect([...(await runner.getApplied())].sort()).toEqual([1, 2])
+    await runner.run([initial, softDeleteTop, listIndex])
+    expect([...(await runner.getApplied())].sort()).toEqual([1, 2, 3])
 
     // 表真的建出来了，002 的列也真的加上了
     const cols = await client.execute('PRAGMA table_info(comments)')
@@ -52,12 +53,18 @@ describe('MigrationRunner on a real libsql client', () => {
     expect(names).toContain('deleted')
     expect(names).toContain('top')
     expect(names).toContain('pinned_from_id')
+
+    // 003 的列表复合索引也真的建出来了
+    const idx = await client.execute(
+      "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_comments_url_list'",
+    )
+    expect(idx.rows).toHaveLength(1)
   })
 
   it('re-running is a no-op', async () => {
-    await runner.run([initial, softDeleteTop])
-    await runner.run([initial, softDeleteTop])
-    expect([...(await runner.getApplied())].sort()).toEqual([1, 2])
+    await runner.run([initial, softDeleteTop, listIndex])
+    await runner.run([initial, softDeleteTop, listIndex])
+    expect([...(await runner.getApplied())].sort()).toEqual([1, 2, 3])
   })
 
   it('rolls back the whole version when a statement fails midway', async () => {

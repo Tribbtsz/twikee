@@ -119,6 +119,7 @@ description: Twikee 的公开与管理端 HTTP 接口，以及点赞、Webhook �
 
 - `GET /api/admin/comments` 与 `/api/admin/comments/all` 支持 `keyword` 查询参数，按评论内容或昵称做 `LIKE` 搜索（参数化查询，通配符已转义）。
 - `status` 参数在 `all/approved/spam` 之外还支持 `deleted`：只看已软删除的评论（管理后台"已删除" tab），方便找回误删。
+- 两个端点还支持 `includeDeleted=true`：返回结果包含已软删除的评论（与 `status=deleted` 的"只看已删除"不同）。管理后台的导出功能用它保证备份完整——软删除的评论也会进 JSON，导入恢复时不丢数据。
 - 与 `status` tab、分页共存；管理后台评论列表页有搜索框（输入停 400ms 后自动触发）。
 
 ### IP 黑名单 `BLOCKED_IPS`

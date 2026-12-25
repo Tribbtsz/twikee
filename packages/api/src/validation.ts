@@ -108,6 +108,12 @@ export const AdminCommentQuerySchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  // 含已软删除的评论：导出备份必须带上（否则恢复时软删除的数据就丢了），
+  // 管理端列表默认不带上。与 includeSpam 同样显式解析，不用 coerce.boolean()
+  includeDeleted: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   // 审核状态过滤：由服务端在 SQL 层过滤，避免「客户端只过滤当前页」造成的
   // 计数/分页错位
   status: z.enum(['all', 'approved', 'spam', 'deleted']).default('all'),

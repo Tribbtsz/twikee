@@ -22,7 +22,6 @@ export interface TwikeeComment {
 
 export interface TwikeeOptions {
   envId: string
-  el: string | Element
   /** 界面语言，默认 zh-CN */
   lang?: string
 }

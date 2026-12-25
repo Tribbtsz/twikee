@@ -38,7 +38,6 @@ const submitError = ref<string | null>(null)
 
 const { loading, error, comments, fetchComments, submitComment } = useTwikee({
   envId: props.envId,
-  el: '#twikee-comment',
   lang: props.lang,
 })
 

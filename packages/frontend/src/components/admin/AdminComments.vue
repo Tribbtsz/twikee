@@ -64,7 +64,6 @@ const currentUrl = ref<string | null>(null)
 
 const pagesPage = ref(1)
 const pagesPageSize = ref(20)
-const pagesTotal = ref(0)
 const pagesSearchQuery = ref('')
 
 const commentsPage = ref(1)
@@ -90,7 +89,6 @@ const fetchPages = async () => {
     if (!checkAuth(res)) return
     const data = await res.json()
     pages.value = data.data || []
-    pagesTotal.value = data.total || pages.value.length
   } catch (e) {
     console.error('获取页面列表失败', e)
   } finally {

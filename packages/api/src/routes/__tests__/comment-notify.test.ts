@@ -33,7 +33,21 @@ function makeApp(notificationService: any) {
       }),
     },
   }
-  const commentService: any = { create: async (d: any) => db.comments.create(d) }
+  const commentService: any = {
+    create: async (d: any) => db.comments.create(d),
+    getById: async (id: string) => ({
+      id,
+      url: '/p',
+      nick: 'A',
+      content: 'reported content',
+      deleted: false,
+      master: false,
+      top: false,
+      isSpam: false,
+      likes: 0,
+      createdAt: Date.now(),
+    }),
+  }
 
   const app = new Hono<{ Variables: { db: any; commentService: any; notificationService: any } }>()
   app.use('*', async (c, next) => {
@@ -148,5 +162,42 @@ describe('Comment routes with notifications', () => {
     await flush()
     await flush()
     expect(errSpy).toHaveBeenCalledWith('[Twikee] background task failed:', expect.any(Error))
+  })
+})
+
+describe('POST /:id/report notification', () => {
+  it('reuses the injected notification service and one config snapshot', async () => {
+    const send = vi.fn(async () => {})
+    const { app, config, configGetCalls, configGetAllCalls } = makeApp({ send, channelCount: 1 })
+    config.set('SITE_NAME', 'My Blog')
+    config.set('SITE_URL', 'https://blog.example.com')
+    const res = await app.request('/9/report', {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'spam' }),
+      headers: { 'Content-Type': 'application/json' },
+    })
+    expect(res.status).toBe(200)
+    await flush()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls[0][0].type).toBe('admin.report')
+    expect(send.mock.calls[0][0].payload.siteName).toBe('My Blog')
+    expect(send.mock.calls[0][0].payload.url).toBe('https://blog.example.com/p')
+    expect(send.mock.calls[0][0].payload.reason).toBe('spam')
+    // SITE_NAME / SITE_URL 共用一次 getAll 快照，不再各发一次远程查询
+    expect(configGetAllCalls).toHaveLength(1)
+    expect(configGetCalls).toHaveLength(0)
+  })
+
+  it('skips notification when no channels registered', async () => {
+    const send = vi.fn(async () => {})
+    const { app } = makeApp({ send, channelCount: 0 })
+    const res = await app.request('/9/report', {
+      method: 'POST',
+      body: JSON.stringify({}),
+      headers: { 'Content-Type': 'application/json' },
+    })
+    expect(res.status).toBe(200)
+    await flush()
+    expect(send).not.toHaveBeenCalled()
   })
 })
